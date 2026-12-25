@@ -101,7 +101,7 @@ final class Compass {
 			add_option( Compass_Settings::OPTION, Compass_Settings::defaults(), '', true );
 		}
 		Compass_Redirects::install();
-		update_option( 'compass_version', COMPASS_VERSION, false );
+		update_option( 'compass_version', COMPASS_VERSION, true );
 		set_transient( 'compass_welcome', 1, HOUR_IN_SECONDS );
 		flush_rewrite_rules( false );
 	}
