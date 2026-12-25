@@ -54,7 +54,7 @@ $tone     = ! $public ? 'bad' : ( $pct >= 75 ? 'ok' : 'warn' );
 			<?php foreach ( $checks as $c ) : ?>
 				<li class="<?php echo $c[0] ? '' : 'is-off'; ?>">
 					<span class="pd-tick<?php echo $c[0] ? '' : ' pd-tick--off cp-tick--' . esc_attr( $c[3] ); ?>" aria-hidden="true"><?php echo $c[0] ? '&#10003;' : '!'; ?></span>
-					<span><?php if ( ! $c[0] ) : ?><span class="screen-reader-text"><?php esc_html_e( 'To do:', 'compass' ); ?> </span><?php endif; ?><?php echo esc_html( $c[1] ); ?><?php if ( ! $c[0] ) : ?><small><?php echo esc_html( $c[2] ); ?></small><?php endif; ?></span>
+					<span><?php if ( ! $c[0] ) : ?><span class="screen-reader-text"><?php esc_html_e( 'To do:', 'compass' ); ?> </span><?php endif; ?><?php echo esc_html( $c[0] ? $c[1] : $c[4] ); ?><?php if ( ! $c[0] ) : ?><small><?php echo esc_html( $c[2] ); ?></small><?php endif; ?></span>
 				</li>
 			<?php endforeach; ?>
 		</ul>

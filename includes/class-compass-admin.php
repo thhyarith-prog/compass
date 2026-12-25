@@ -169,14 +169,14 @@ class Compass_Admin {
 		$tagline = get_bloginfo( 'description' );
 		$s       = Compass_Settings::all();
 		return array(
-			array( (bool) get_option( 'blog_public' ), __( 'Search engines are allowed to index the site', 'compass' ), __( 'Settings → Reading → "Discourage search engines" is ticked. Nothing will appear in Google.', 'compass' ), 'critical' ),
-			array( '' !== (string) get_option( 'permalink_structure' ), __( 'Readable page addresses (permalinks)', 'compass' ), __( 'Pages use ?p=123 addresses. Choose "Post name" in Settings → Permalinks.', 'compass' ), 'high' ),
-			array( 0 === strpos( $home, 'https://' ), __( 'Site uses HTTPS', 'compass' ), __( 'Google prefers secure (https://) sites. Ask your host for a free SSL certificate.', 'compass' ), 'high' ),
-			array( '' !== trim( get_bloginfo( 'name' ) ) && '' !== trim( $tagline ) && __( 'Just another WordPress site' ) !== $tagline, __( 'Site title and tagline filled in', 'compass' ), __( 'Settings → General: a clear title and a one-line tagline describe the site in search.', 'compass' ), 'medium' ),
-			array( (bool) $s['sitemap'], __( 'XML sitemap is on', 'compass' ), __( 'Turn the sitemap on so search engines find every page.', 'compass' ), 'medium' ),
-			array( '' !== $s['verify_google'], __( 'Google Search Console verified', 'compass' ), __( 'Add your Google verification code under Tools, then submit the sitemap in Search Console.', 'compass' ), 'medium' ),
-			array( '' !== $s['og_image'] || has_site_icon(), __( 'Default image for shared links', 'compass' ), __( 'Pick an image under Social & schema so links without a featured image still look good when shared.', 'compass' ), 'low' ),
-			array( '' !== $s['org_logo'] || has_site_icon(), __( 'Logo for Google\'s knowledge panel', 'compass' ), __( 'Add your logo under Social & schema.', 'compass' ), 'low' ),
+			array( (bool) get_option( 'blog_public' ), __( 'Search engines are allowed to index the site', 'compass' ), __( 'Settings → Reading → "Discourage search engines" is ticked. Nothing will appear in Google.', 'compass' ), 'critical', __( 'The site is hidden from search engines', 'compass' ) ),
+			array( '' !== (string) get_option( 'permalink_structure' ), __( 'Readable page addresses (permalinks)', 'compass' ), __( 'Pages use ?p=123 addresses. Choose "Post name" in Settings → Permalinks.', 'compass' ), 'high', __( 'Page addresses are not readable', 'compass' ) ),
+			array( 0 === strpos( $home, 'https://' ), __( 'Site uses HTTPS', 'compass' ), __( 'Google prefers secure (https://) sites. Ask your host for a free SSL certificate.', 'compass' ), 'high', __( 'The site does not use HTTPS', 'compass' ) ),
+			array( '' !== trim( get_bloginfo( 'name' ) ) && '' !== trim( $tagline ) && __( 'Just another WordPress site' ) !== $tagline, __( 'Site title and tagline filled in', 'compass' ), __( 'Settings → General: a clear title and a one-line tagline describe the site in search.', 'compass' ), 'medium', __( 'Site title or tagline is missing', 'compass' ) ),
+			array( (bool) $s['sitemap'], __( 'XML sitemap is on', 'compass' ), __( 'Turn the sitemap on so search engines find every page.', 'compass' ), 'medium', __( 'XML sitemap is off', 'compass' ) ),
+			array( '' !== $s['verify_google'], __( 'Google Search Console verified', 'compass' ), __( 'Add your Google verification code under Tools, then submit the sitemap in Search Console.', 'compass' ), 'medium', __( 'Google Search Console is not verified', 'compass' ) ),
+			array( '' !== $s['og_image'] || has_site_icon(), __( 'Default image for shared links', 'compass' ), __( 'Pick an image under Social & schema so links without a featured image still look good when shared.', 'compass' ), 'low', __( 'No default image for shared links', 'compass' ) ),
+			array( '' !== $s['org_logo'] || has_site_icon(), __( 'Logo for Google\'s knowledge panel', 'compass' ), __( 'Add your logo under Social & schema.', 'compass' ), 'low', __( 'No logo for Google\'s knowledge panel', 'compass' ) ),
 		);
 	}
 
@@ -202,15 +202,15 @@ class Compass_Admin {
 		}
 		$conflict = Compass::conflict();
 		if ( $conflict && ! self::on_page() && get_transient( 'compass_welcome' ) ) { // On Compass's own screens the dashboard explains it.
-			printf( '<div class="notice notice-warning"><p><strong>%s</strong> %s</p></div>', esc_html__( 'Compass is paused on your pages.', 'compass' ), esc_html( sprintf( __( '%s is active, and two SEO plugins would print every tag twice. Import its data under Compass → Tools, then deactivate it.', 'compass' ), $conflict ) ) );
+			printf( '<div class="notice pd-notice notice-warning"><p><strong>%s</strong> %s</p></div>', esc_html__( 'Compass is paused on your pages.', 'compass' ), esc_html( sprintf( __( '%s is active, and two SEO plugins would print every tag twice. Import its data under Compass → Tools, then deactivate it.', 'compass' ), $conflict ) ) );
 		}
 		if ( ! get_option( 'blog_public' ) && ! self::on_page() ) {
-			printf( '<div class="notice notice-error"><p><strong>%s</strong> %s <a href="%s">%s</a></p></div>', esc_html__( 'Your site is hidden from search engines.', 'compass' ), esc_html__( '"Discourage search engines" is ticked in Settings → Reading.', 'compass' ), esc_url( self::url() ), esc_html__( 'Review in Compass', 'compass' ) );
+			printf( '<div class="notice pd-notice notice-error"><p><strong>%s</strong> %s <a href="%s">%s</a></p></div>', esc_html__( 'Your site is hidden from search engines.', 'compass' ), esc_html__( '"Discourage search engines" is ticked in Settings → Reading.', 'compass' ), esc_url( self::url() ), esc_html__( 'Review in Compass', 'compass' ) );
 		}
 		$note = self::on_page() && isset( $_GET['cp_msg'] ) ? get_transient( 'compass_msg_' . get_current_user_id() ) : false; // phpcs:ignore
 		if ( is_array( $note ) ) {
 			delete_transient( 'compass_msg_' . get_current_user_id() );
-			printf( '<div class="notice notice-%s is-dismissible"><p>%s</p></div>', $note['error'] ? 'error' : 'success', esc_html( $note['msg'] ) );
+			printf( '<div class="notice pd-notice notice-%s is-dismissible"><p>%s</p></div>', $note['error'] ? 'error' : 'success', esc_html( $note['msg'] ) );
 		}
 	}
 
@@ -311,19 +311,20 @@ class Compass_Admin {
 				'id'       => isset( $ids[ $i ] ) ? $ids[ $i ] : 'seo_' . $i,
 				'status'   => $c[0] ? 'pass' : ( in_array( $c[3], array( 'critical', 'high' ), true ) ? 'fail' : 'warn' ),
 				'severity' => $c[3],
-				'title'    => $c[1],
+				'title'     => $c[1],
+				'bad_title' => $c[4],
 				'detail'   => $c[0] ? '' : $c[2],
 				'fix_url'  => admin_url( isset( $fixes[ $i ] ) ? $fixes[ $i ] : 'admin.php?page=compass' ),
 			);
 		}
 		$other = Compass::conflict();
 		if ( $other ) {
-			$out[] = array( 'id' => 'seo_conflict', 'status' => 'warn', 'severity' => 'medium', 'title' => __( 'Only one SEO plugin is active', 'compass' ), 'detail' => sprintf( __( '%s is also active, so Compass stays quiet to avoid duplicate tags. Keep one of them.', 'compass' ), $other ), 'fix_url' => admin_url( 'plugins.php' ) );
+			$out[] = array( 'id' => 'seo_conflict', 'status' => 'warn', 'severity' => 'medium', 'title' => __( 'Only one SEO plugin is active', 'compass' ), 'bad_title' => __( 'Two SEO plugins are active', 'compass' ), 'detail' => sprintf( __( '%s is also active, so Compass stays quiet to avoid duplicate tags. Keep one of them.', 'compass' ), $other ), 'fix_url' => admin_url( 'plugins.php' ) );
 		}
 		list( $total, , $no_desc ) = self::content_stats();
 		if ( $total ) {
 			$share = $no_desc / $total;
-			$out[] = array( 'id' => 'seo_descriptions', 'status' => $share > 0.5 ? 'warn' : 'pass', 'severity' => 'low', 'title' => __( 'Pages have their own search description', 'compass' ), 'detail' => $share > 0.5 ? sprintf( __( '%1$d of %2$d published pages use an automatic description. Writing your own for the main pages gets more clicks from Google.', 'compass' ), $no_desc, $total ) : '', 'fix_url' => admin_url( 'edit.php?post_type=page' ), 'fix_label' => __( 'Edit pages', 'compass' ) );
+			$out[] = array( 'id' => 'seo_descriptions', 'status' => $share > 0.5 ? 'warn' : 'pass', 'severity' => 'low', 'title' => __( 'Pages have their own search description', 'compass' ), 'bad_title' => __( 'Most pages have no search description of their own', 'compass' ), 'detail' => $share > 0.5 ? sprintf( __( '%1$d of %2$d published pages use an automatic description. Writing your own for the main pages gets more clicks from Google.', 'compass' ), $no_desc, $total ) : '', 'fix_url' => admin_url( 'edit.php?post_type=page' ), 'fix_label' => __( 'Edit pages', 'compass' ) );
 		}
 		return $out;
 	}
