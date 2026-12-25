@@ -53,6 +53,9 @@ final class Compass {
 
 	public static function conflict() {
 		$active = (array) get_option( 'active_plugins', array() );
+		if ( is_multisite() ) {
+			$active = array_merge( $active, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
+		}
 		foreach ( self::CONFLICTS as $file => $name ) {
 			if ( in_array( $file, $active, true ) ) {
 				return $name;
@@ -88,7 +91,8 @@ final class Compass {
 	public static function maintain() {
 		if ( get_option( 'compass_version' ) !== COMPASS_VERSION ) {
 			Compass_Redirects::install();
-			update_option( 'compass_version', COMPASS_VERSION, false );
+			Compass_Settings::repair_templates();
+			update_option( 'compass_version', COMPASS_VERSION, true );
 		}
 	}
 

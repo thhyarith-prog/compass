@@ -62,24 +62,42 @@ class Compass_Sitemap {
 			array( 'key' => Compass_Context::META['noindex'], 'compare' => 'NOT EXISTS' ),
 			array( 'key' => Compass_Context::META['noindex'], 'value' => '1', 'compare' => '!=' ),
 		);
+		$skip = self::canonical_elsewhere();
+		if ( $skip ) {
+			$args['post__not_in'] = array_merge( isset( $args['post__not_in'] ) ? (array) $args['post__not_in'] : array(), $skip ); // phpcs:ignore
+		}
 		return $args;
 	}
 
 	public static function terms_query( $args ) {
-		$args['meta_query'] = array( // phpcs:ignore
-			'relation' => 'OR',
-			array( 'key' => 'compass_noindex', 'compare' => 'NOT EXISTS' ),
-			array( 'key' => 'compass_noindex', 'value' => '1', 'compare' => '!=' ),
-		);
+		global $wpdb;
+		static $hidden = null;
+		if ( null === $hidden ) { // By ID: a "meta doesn't exist" query makes WordPress count terms more than once.
+			$hidden = array_map( 'intval', (array) $wpdb->get_col( "SELECT term_id FROM {$wpdb->termmeta} WHERE meta_key = 'compass_noindex' AND meta_value = '1'" ) );
+		}
+		if ( $hidden ) {
+			$args['exclude'] = array_merge( isset( $args['exclude'] ) ? wp_parse_id_list( $args['exclude'] ) : array(), $hidden );
+		}
 		return $args;
+	}
+
+	/** Posts whose canonical address is another page: that page is the one to list, not these. */
+	private static function canonical_elsewhere() {
+		global $wpdb;
+		static $ids = null;
+		if ( null === $ids ) {
+			$ids = array();
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value <> '' LIMIT 5000", Compass_Context::META['canonical'] ) ) as $r ) {
+				if ( untrailingslashit( $r->meta_value ) !== untrailingslashit( (string) get_permalink( (int) $r->post_id ) ) ) {
+					$ids[] = (int) $r->post_id;
+				}
+			}
+		}
+		return $ids;
 	}
 
 	public static function post_entry( $entry, $post ) {
 		$entry['lastmod'] = get_post_modified_time( 'c', true, $post );
-		$canon            = Compass_Context::post_meta( $post->ID, 'canonical' );
-		if ( $canon ) {
-			$entry['loc'] = $canon;
-		}
 		return $entry;
 	}
 

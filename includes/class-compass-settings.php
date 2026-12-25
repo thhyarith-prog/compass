@@ -109,9 +109,41 @@ class Compass_Settings {
 		return $all;
 	}
 
+	/**
+	 * Clean text from a form. Like sanitize_text_field(), but keeps "%" followed by two letters or
+	 * digits: WordPress removes those, which turned %category% into "tegory%" and emptied Khmer
+	 * addresses (/%E1%9E%80…/).
+	 */
+	public static function text( $v, $multiline = false ) {
+		$v = wp_strip_all_tags( wp_pre_kses_less_than( wp_check_invalid_utf8( (string) $v ) ) );
+		return trim( $multiline ? str_replace( "\r\n", "\n", $v ) : (string) preg_replace( '/[\r\n\t ]+/', ' ', $v ) );
+	}
+
+	/** Put back the %category% variable that earlier versions damaged when saving. Runs once, on update. */
+	public static function repair_templates() {
+		global $wpdb;
+		$fix = function ( $v ) use ( &$fix ) {
+			return is_array( $v ) ? array_map( $fix, $v ) : ( is_string( $v ) ? preg_replace( '/(?<!%ca)tegory%/', '%category%', $v ) : $v );
+		};
+		$saved = get_option( self::OPTION );
+		if ( is_array( $saved ) && $fix( $saved ) !== $saved ) {
+			update_option( self::OPTION, $fix( $saved ), true );
+			self::$cache = null;
+		}
+		$like = '%' . $wpdb->esc_like( 'tegory%' ) . '%';
+		foreach ( array( 'title', 'desc', 'og_title', 'og_desc' ) as $k ) {
+			foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value LIKE %s", Compass_Context::META[ $k ], $like ) ) as $r ) {
+				update_post_meta( $r->post_id, Compass_Context::META[ $k ], wp_slash( $fix( $r->meta_value ) ) );
+			}
+		}
+		foreach ( (array) $wpdb->get_results( $wpdb->prepare( "SELECT term_id, meta_key, meta_value FROM {$wpdb->termmeta} WHERE meta_key IN ('compass_title','compass_desc') AND meta_value LIKE %s", $like ) ) as $r ) {
+			update_term_meta( $r->term_id, $r->meta_key, wp_slash( $fix( $r->meta_value ) ) );
+		}
+	}
+
 	private static function lines( $v ) {
 		$v = is_array( $v ) ? $v : preg_split( '/[\r\n]+/', (string) $v );
-		return array_values( array_filter( array_map( 'trim', array_map( 'sanitize_text_field', $v ) ), 'strlen' ) );
+		return array_values( array_filter( array_map( 'trim', array_map( array( __CLASS__, 'text' ), $v ) ), 'strlen' ) );
 	}
 
 	private static function sanitize( $type, $v, $default ) {
@@ -125,9 +157,9 @@ class Compass_Settings {
 			case 'bool':
 				return (bool) $v;
 			case 'text':
-				return sanitize_text_field( (string) $v );
+				return self::text( $v );
 			case 'textarea':
-				return sanitize_textarea_field( (string) $v );
+				return self::text( $v, true );
 			case 'url':
 				return esc_url_raw( trim( (string) $v ) );
 			case 'token':
@@ -146,7 +178,7 @@ class Compass_Settings {
 			case 'map_text':
 				$out = array();
 				foreach ( (array) $v as $k => $val ) {
-					$out[ sanitize_key( $k ) ] = sanitize_text_field( (string) $val );
+					$out[ sanitize_key( $k ) ] = self::text( $val );
 				}
 				return $out;
 			case 'map_bool':

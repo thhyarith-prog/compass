@@ -22,7 +22,7 @@ class Compass_Head {
 			return $title;
 		}
 		$c = Compass_Context::current();
-		return '' !== $c['title'] ? $c['title'] : $title;
+		return '' !== $c['title'] ? esc_html( $c['title'] ) : $title; // WordPress prints this as is.
 	}
 
 	public static function robots( $robots ) {
@@ -80,11 +80,17 @@ class Compass_Head {
 		$post  = $c['post'];
 		$title = $c['title'];
 		$desc  = $c['desc'];
+		if ( ! $post && ! empty( $c['page'] ) ) { // Blog or Shop page: its own social title and text.
+			$title = (string) Compass_Context::replace( Compass_Context::post_meta( $c['page']->ID, 'og_title' ), array( 'post' => $c['page'] ) );
+			$title = '' !== $title ? $title : $c['title'];
+			$desc  = (string) Compass_Context::replace( Compass_Context::post_meta( $c['page']->ID, 'og_desc' ), array( 'post' => $c['page'] ) );
+			$desc  = '' !== $desc ? $desc : $c['desc'];
+		}
 		if ( $post ) {
-			$t = Compass_Context::post_meta( $post->ID, 'og_title' );
-			$d = Compass_Context::post_meta( $post->ID, 'og_desc' );
+			$t = Compass_Context::replace( Compass_Context::post_meta( $post->ID, 'og_title' ), array( 'post' => $post ) );
+			$d = Compass_Context::replace( Compass_Context::post_meta( $post->ID, 'og_desc' ), array( 'post' => $post ) );
 			// A static front page is usually named "Home" or "Homepage"; share the site's title instead.
-			$title = $t ? $t : ( is_front_page() ? $title : get_the_title( $post ) );
+			$title = $t ? $t : ( is_front_page() ? $title : html_entity_decode( wp_strip_all_tags( get_the_title( $post ) ), ENT_QUOTES, 'UTF-8' ) );
 			$desc  = $d ? $d : $desc;
 		}
 		$url = $c['canonical'] ? $c['canonical'] : home_url( add_query_arg( array() ) );

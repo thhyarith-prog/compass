@@ -100,7 +100,7 @@
 		return n;
 	}
 	function slugify( s ) {
-		return lc( s ).trim().replace( /[\s_]+/g, '-' ).replace( /[^\p{L}\p{N}\-]+/gu, '' );
+		return lc( s ).trim().replace( /[\s_]+/g, '-' ).replace( /[^\p{L}\p{M}\p{N}\-]+/gu, '' );
 	}
 	function fill( tpl, p ) {
 		var out = String( tpl )

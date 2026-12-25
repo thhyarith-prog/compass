@@ -122,14 +122,14 @@ class Compass_Editor {
 		}
 		$in = isset( $_POST['compass'] ) && is_array( $_POST['compass'] ) ? wp_unslash( $_POST['compass'] ) : array(); // phpcs:ignore -- sanitized per field below.
 		$clean = array(
-			'title'     => sanitize_text_field( isset( $in['title'] ) ? $in['title'] : '' ),
-			'desc'      => sanitize_textarea_field( isset( $in['desc'] ) ? $in['desc'] : '' ),
-			'focus'     => sanitize_text_field( isset( $in['focus'] ) ? $in['focus'] : '' ),
+			'title'     => Compass_Settings::text( isset( $in['title'] ) ? $in['title'] : '' ),
+			'desc'      => Compass_Settings::text( isset( $in['desc'] ) ? $in['desc'] : '', true ),
+			'focus'     => Compass_Settings::text( isset( $in['focus'] ) ? $in['focus'] : '' ),
 			'canonical' => esc_url_raw( isset( $in['canonical'] ) ? trim( $in['canonical'] ) : '' ),
 			'noindex'   => empty( $in['noindex'] ) ? '' : '1',
 			'nofollow'  => empty( $in['nofollow'] ) ? '' : '1',
-			'og_title'  => sanitize_text_field( isset( $in['og_title'] ) ? $in['og_title'] : '' ),
-			'og_desc'   => sanitize_textarea_field( isset( $in['og_desc'] ) ? $in['og_desc'] : '' ),
+			'og_title'  => Compass_Settings::text( isset( $in['og_title'] ) ? $in['og_title'] : '' ),
+			'og_desc'   => Compass_Settings::text( isset( $in['og_desc'] ) ? $in['og_desc'] : '', true ),
 			'og_image'  => esc_url_raw( isset( $in['og_image'] ) ? trim( $in['og_image'] ) : '' ),
 			'score'     => isset( $in['score'] ) && in_array( $in['score'], array( 'good', 'ok', 'poor' ), true ) ? $in['score'] : '',
 		);
@@ -137,7 +137,7 @@ class Compass_Editor {
 			if ( '' === $v ) {
 				delete_post_meta( $post_id, Compass_Context::META[ $k ] );
 			} else {
-				update_post_meta( $post_id, Compass_Context::META[ $k ], $v );
+				update_post_meta( $post_id, Compass_Context::META[ $k ], wp_slash( $v ) );
 			}
 		}
 	}
@@ -166,21 +166,21 @@ class Compass_Editor {
 		<?php
 	}
 
-	public static function save_term( $term_id ) {
+	public static function save_term( $term_id ) { // Slipstream clears its pages itself when a term is edited.
 		if ( ! isset( $_POST['compass_term_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['compass_term_nonce'] ) ), 'compass_term_' . $term_id ) || ! current_user_can( 'edit_term', $term_id ) ) {
 			return;
 		}
 		$in = isset( $_POST['compass_term'] ) && is_array( $_POST['compass_term'] ) ? wp_unslash( $_POST['compass_term'] ) : array(); // phpcs:ignore
 		$v  = array(
-			'compass_title'   => sanitize_text_field( isset( $in['title'] ) ? $in['title'] : '' ),
-			'compass_desc'    => sanitize_textarea_field( isset( $in['desc'] ) ? $in['desc'] : '' ),
+			'compass_title'   => Compass_Settings::text( isset( $in['title'] ) ? $in['title'] : '' ),
+			'compass_desc'    => Compass_Settings::text( isset( $in['desc'] ) ? $in['desc'] : '', true ),
 			'compass_noindex' => empty( $in['noindex'] ) ? '' : '1',
 		);
 		foreach ( $v as $k => $val ) {
 			if ( '' === $val ) {
 				delete_term_meta( $term_id, $k );
 			} else {
-				update_term_meta( $term_id, $k, $val );
+				update_term_meta( $term_id, $k, wp_slash( $val ) );
 			}
 		}
 	}

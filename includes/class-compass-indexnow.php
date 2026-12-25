@@ -53,12 +53,12 @@ class Compass_IndexNow {
 			return;
 		}
 		$pto = get_post_type_object( $post->post_type );
-		if ( ! $pto || ! $pto->public || Compass_Context::post_noindex( $post ) ) {
+		if ( ! $pto || ! $pto->public ) {
 			return;
 		}
 		// Gather edits for a minute, then send them together (and never slow down saving).
-		$queue                         = (array) get_option( 'compass_indexnow_queue', array() );
-		$queue[ get_permalink( $post ) ] = 1;
+		$queue = (array) get_option( 'compass_indexnow_queue', array() );
+		$queue[ (int) $post->ID ] = 1; // Checked again when sending: the "hide" box is saved after this runs.
 		update_option( 'compass_indexnow_queue', array_slice( $queue, -500, null, true ), false );
 		if ( ! wp_next_scheduled( self::HOOK ) ) {
 			wp_schedule_single_event( time() + 60, self::HOOK );
@@ -66,8 +66,18 @@ class Compass_IndexNow {
 	}
 
 	public static function ping() {
-		$urls = array_keys( (array) get_option( 'compass_indexnow_queue', array() ) );
+		$ids = array_keys( (array) get_option( 'compass_indexnow_queue', array() ) );
 		delete_option( 'compass_indexnow_queue' );
+		if ( ! get_option( 'blog_public' ) || 'production' !== wp_get_environment_type() ) {
+			return; // A hidden or test site is nobody's business.
+		}
+		$urls = array();
+		foreach ( $ids as $id ) {
+			$post = is_int( $id ) ? get_post( $id ) : null;
+			if ( $post && 'publish' === $post->post_status && '' === (string) $post->post_password && ! Compass_Context::post_noindex( $post ) ) {
+				$urls[] = get_permalink( $post );
+			}
+		}
 		if ( ! $urls ) {
 			return;
 		}

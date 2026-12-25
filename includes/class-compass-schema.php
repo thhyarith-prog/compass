@@ -151,7 +151,20 @@ class Compass_Schema {
 	}
 
 	public static function script( array $c ) {
-		$json = wp_json_encode( array( '@context' => 'https://schema.org', '@graph' => self::graph( $c ) ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
-		return $json ? '<script type="application/ld+json" class="compass-schema">' . str_replace( '</', '<\/', $json ) . "</script>\n" : '';
+		$graph = self::graph( $c );
+		array_walk_recursive(
+			$graph,
+			function ( &$v, $k ) {
+				// JSON-LD isn't HTML: names must read "Tom & Jerry", not "Tom &amp; Jerry".
+				if ( is_string( $v ) && in_array( $k, array( 'name', 'headline' ), true ) || is_string( $v ) && is_int( $k ) ) {
+					$v = html_entity_decode( $v, ENT_QUOTES, 'UTF-8' );
+				} elseif ( is_string( $v ) && 'description' === $k && '' !== $v ) {
+					$v = str_replace( array( '&amp;', '&#039;', '&quot;' ), array( '&', "'", '"' ), $v );
+				}
+			}
+		);
+		// JSON_HEX_TAG: no "<" at all, so nothing in a title can end (or confuse) the script element.
+		$json = wp_json_encode( array( '@context' => 'https://schema.org', '@graph' => $graph ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG );
+		return $json ? '<script type="application/ld+json" class="compass-schema">' . $json . "</script>\n" : '';
 	}
 }

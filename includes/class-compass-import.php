@@ -57,7 +57,7 @@ class Compass_Import {
 
 	/** Their template variables (%%title%%) → ours (%title%). */
 	private static function vars( $v ) {
-		return preg_replace( '/%%([a-z_]+)%%/', '%$1%', (string) $v );
+		return strtr( preg_replace( '/%%([a-z_]+)%%/', '%$1%', (string) $v ), Compass_Context::ALIASES );
 	}
 
 	public static function run( $source ) {
@@ -105,7 +105,7 @@ class Compass_Import {
 		if ( '' !== (string) get_post_meta( $post_id, $key, true ) ) {
 			return false;
 		}
-		update_post_meta( $post_id, $key, $val );
+		update_post_meta( $post_id, $key, wp_slash( $val ) );
 		return true;
 	}
 }

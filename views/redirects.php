@@ -9,8 +9,8 @@ defined( 'ABSPATH' ) || exit;
 
 $redirects = Compass_Redirects::all();
 $log       = Compass_Redirects::log( 200 );
-$prefill   = isset( $_GET['source'] ) ? sanitize_text_field( wp_unslash( $_GET['source'] ) ) : ''; // phpcs:ignore -- pre-fills the form only.
-$prefill_t = isset( $_GET['target'] ) ? sanitize_text_field( wp_unslash( $_GET['target'] ) ) : ''; // phpcs:ignore -- kept after a failed save.
+$prefill   = isset( $_GET['source'] ) ? Compass_Settings::text( wp_unslash( $_GET['source'] ) ) : ''; // phpcs:ignore -- pre-fills the form only.
+$prefill_t = isset( $_GET['target'] ) ? Compass_Settings::text( wp_unslash( $_GET['target'] ) ) : ''; // phpcs:ignore -- kept after a failed save.
 $codes     = array(
 	301 => __( '301 Moved permanently', 'compass' ),
 	302 => __( '302 Moved temporarily', 'compass' ),

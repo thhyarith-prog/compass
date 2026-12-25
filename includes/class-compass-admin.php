@@ -262,13 +262,13 @@ class Compass_Admin {
 	public static function post_redirect_add() {
 		self::guard( 'compass_redirect_add' );
 		$r = Compass_Redirects::add(
-			isset( $_POST['source'] ) ? sanitize_text_field( wp_unslash( $_POST['source'] ) ) : '',
-			isset( $_POST['target'] ) ? sanitize_text_field( wp_unslash( $_POST['target'] ) ) : '',
+			isset( $_POST['source'] ) ? Compass_Settings::text( wp_unslash( $_POST['source'] ) ) : '',
+			isset( $_POST['target'] ) ? Compass_Settings::text( wp_unslash( $_POST['target'] ) ) : '',
 			isset( $_POST['code'] ) ? (int) $_POST['code'] : 301
 		);
 		$keep = is_wp_error( $r ) ? array(
-			'source' => isset( $_POST['source'] ) ? sanitize_text_field( wp_unslash( $_POST['source'] ) ) : '',
-			'target' => isset( $_POST['target'] ) ? sanitize_text_field( wp_unslash( $_POST['target'] ) ) : '',
+			'source' => isset( $_POST['source'] ) ? Compass_Settings::text( wp_unslash( $_POST['source'] ) ) : '',
+			'target' => isset( $_POST['target'] ) ? Compass_Settings::text( wp_unslash( $_POST['target'] ) ) : '',
 		) : array();
 		self::back( 'redirects', is_wp_error( $r ) ? $r->get_error_message() : __( 'Redirect saved.', 'compass' ), is_wp_error( $r ), $keep );
 	}

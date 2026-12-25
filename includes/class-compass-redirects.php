@@ -130,6 +130,9 @@ class Compass_Redirects {
 			global $wp_query;
 			$wp_query->set_404();
 			status_header( 410 );
+			// WordPress would otherwise guess a similar address and redirect there after all.
+			remove_action( 'template_redirect', 'redirect_canonical' );
+			remove_action( 'template_redirect', 'wp_old_slug_redirect' );
 			nocache_headers();
 			return; // The theme's 404 template is shown with status 410 Gone.
 		}
@@ -137,6 +140,12 @@ class Compass_Redirects {
 		// Never loop back to the same address.
 		if ( self::normalize( $target ) === $path && wp_parse_url( $target, PHP_URL_HOST ) === wp_parse_url( home_url(), PHP_URL_HOST ) ) {
 			return;
+		}
+		// Keep the visitor's own parameters (campaign tags…) unless the rule sets its own.
+		$query = isset( $_SERVER['QUERY_STRING'] ) ? (string) wp_unslash( $_SERVER['QUERY_STRING'] ) : ''; // phpcs:ignore -- cleaned by esc_url_raw() below.
+		if ( '' !== $query && false === strpos( $target, '?' ) ) {
+			$bits   = explode( '#', $target, 2 );
+			$target = $bits[0] . '?' . $query . ( isset( $bits[1] ) ? '#' . $bits[1] : '' );
 		}
 		wp_redirect( esc_url_raw( $target ), $code, 'Compass' ); // phpcs:ignore -- targets may be other sites by design.
 		exit;
@@ -147,6 +156,9 @@ class Compass_Redirects {
 	/** @return true|WP_Error */
 	public static function add( $source, $target, $code = 301 ) {
 		global $wpdb;
+		if ( false !== strpos( (string) $source, '?' ) ) {
+			return new WP_Error( 'compass_query', __( 'The old address can\'t contain a "?" part: only the page itself can be redirected. Remove the "?" and everything after it.', 'compass' ) );
+		}
 		$wild   = '*' === substr( trim( (string) $source ), -1 );
 		$source = self::normalize( rtrim( trim( (string) $source ), '*' ) ) . ( $wild ? '*' : '' );
 		$code   = in_array( (int) $code, self::CODES, true ) ? (int) $code : 301;
@@ -158,12 +170,20 @@ class Compass_Redirects {
 			if ( '' === $target ) {
 				return new WP_Error( 'compass_target', __( 'Enter where visitors should go.', 'compass' ) );
 			}
+			if ( ! preg_match( '#^([a-z][a-z0-9+.\-]*:|/)#i', $target ) && ( false === strpos( $target, '.' ) || strpos( $target, '.' ) > strcspn( $target, '/' ) ) ) {
+				$target = '/' . $target; // "new-page" means this site, "example.com/page" another one.
+			}
 			$target = 0 === strpos( $target, '/' ) ? '/' . ltrim( $target, '/' ) : esc_url_raw( $target );
 			if ( '' === $target ) {
 				return new WP_Error( 'compass_target', __( 'The destination is not a valid address.', 'compass' ) );
 			}
 			if ( ! $wild && self::normalize( $target ) === $source && ( 0 === strpos( $target, '/' ) || wp_parse_url( $target, PHP_URL_HOST ) === wp_parse_url( home_url(), PHP_URL_HOST ) ) ) {
 				return new WP_Error( 'compass_loop', __( 'A page can\'t redirect to itself.', 'compass' ) );
+			}
+			$via = self::loops( $source, $target );
+			if ( $via ) {
+				/* translators: %s: address of another redirect */
+				return new WP_Error( 'compass_loop', sprintf( __( 'This would send visitors round in a circle, because %s already redirects back here. Delete that redirect first.', 'compass' ), $via ) );
 			}
 		} else {
 			$target = '';
@@ -173,6 +193,29 @@ class Compass_Redirects {
 		$wpdb->delete( self::log_table(), array( 'path' => rtrim( $source, '*' ) ) ); // Fixed: drop it from the 404 list.
 		self::rebuild_map();
 		return true;
+	}
+
+	/** Follow the target through the existing rules. Returns the address that leads back to $source, or ''. */
+	private static function loops( $source, $target ) {
+		$host   = wp_parse_url( home_url(), PHP_URL_HOST );
+		$prefix = '*' === substr( $source, -1 ) ? rtrim( substr( $source, 0, -1 ), '/' ) : null;
+		$via    = '';
+		for ( $i = 0; $i < 10; $i++ ) {
+			if ( 0 !== strpos( $target, '/' ) && wp_parse_url( $target, PHP_URL_HOST ) !== $host ) {
+				return '';
+			}
+			$path = self::normalize( 0 === strpos( $target, '/' ) ? home_url( $target ) : $target );
+			if ( '' !== $via && ( $path === $source || ( null !== $prefix && ( $path === $prefix || 0 === strpos( $path, $prefix . '/' ) ) ) ) ) {
+				return $via;
+			}
+			$hit = self::find( $path );
+			if ( ! $hit || 410 === $hit[2] ) {
+				return '';
+			}
+			$via    = $path;
+			$target = $hit[1];
+		}
+		return $via;
 	}
 
 	public static function delete( $id ) {
