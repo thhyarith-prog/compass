@@ -338,6 +338,8 @@ class Compass_Admin {
 		return array(
 			'tiles' => array(
 				array(
+					/* translators: 1: pages with a description, 2: all pages */
+					'line'  => $hidden ? __( 'The site is hidden from search engines.', 'compass' ) : sprintf( __( '%1$s of %2$s pages have a description.', 'compass' ), number_format_i18n( $total - $no_desc ), number_format_i18n( $total ) ),
 					'area'  => __( 'Search', 'compass' ),
 					'value' => $hidden ? __( 'Hidden', 'compass' ) : ( $total - $no_desc ) . '/' . $total,
 					'label' => $hidden ? __( 'from search engines', 'compass' ) : __( 'pages with a description', 'compass' ),
